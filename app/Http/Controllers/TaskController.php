@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\TaskCreated;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Requests\UpdateTaskRequest;
 use App\Http\Resources\TaskResource;
@@ -15,7 +16,7 @@ class TaskController extends Controller
     # зв'язки, які можна підвантажити через ?include=
     private const ALLOWED_INCLUDES = ['project', 'comments'];
 
-    # список задач (GET /api/tasks?include=project,comments)
+    # список задач із пагінацією (GET /api/tasks?include=project,comments)
     public function index(Request $request): AnonymousResourceCollection
     {
         $tasks = Task::with($this->includes($request))
@@ -29,6 +30,9 @@ class TaskController extends Controller
     public function store(StoreTaskRequest $request): TaskResource
     {
         $task = Task::create($request->validated());
+
+        # подія викликає слухача NotifyAssignee 
+        TaskCreated::dispatch($task);
 
         return new TaskResource($task);
     }
